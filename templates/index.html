@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Главная - Система практик{% endblock %}
+
+{% block content %}
+<div class="hero">
+    <h1>🏛️ Система управления практиками</h1>
+    <p>Университетская платформа для организации и контроля практической подготовки студентов</p>
+    {% if not user %}
+        <a href="/register"><button style="background: white; color: #1a56db;">Начать работу</button></a>
+    {% else %}
+        <a href="/dashboard"><button style="background: white; color: #1a56db;">Перейти в панель</button></a>
+    {% endif %}
+</div>
+
+<div class="card">
+    <div class="card-header">📋 О системе</div>
+    <p style="margin-bottom: 1rem;">Наша платформа предоставляет удобный инструмент для:</p>
+    <ul style="margin-left: 2rem; line-height: 1.8;">
+        <li>✅ Регистрации студентов и преподавателей</li>
+        <li>✅ Создания и управления практиками</li>
+        <li>✅ Записи студентов на практики</li>
+        <li>✅ Отслеживания статуса заявок</li>
+        <li>✅ Прозрачного контроля процесса</li>
+    </ul>
+</div>
+
+<div class="card">
+    <div class="card-header">🚀 Быстрый старт</div>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem;">
+        <div>
+            <h3 style="color: #1a56db; margin-bottom: 0.5rem;">Для студентов</h3>
+            <p>Зарегистрируйтесь, просматривайте доступные практики и подавайте заявки на участие.</p>
+        </div>
+        <div>
+            <h3 style="color: #1a56db; margin-bottom: 0.5rem;">Для преподавателей</h3>
+            <p>Создавайте практики, управляйте заявками студентов и контролируйте процесс.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

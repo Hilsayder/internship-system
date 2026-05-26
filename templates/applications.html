@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}Заявки на практику{% endblock %}
+
+{% block content %}
+<h1 style="color: #1a56db; margin-bottom: 1rem;">📋 Заявки на практику</h1>
+
+<div class="card">
+    <div class="card-header">Выберите практику</div>
+    <select id="internshipSelect" onchange="loadApplications()" style="width: 100%; padding: 0.5rem;">
+        <option value="">-- Выберите практику --</option>
+        {% for internship in internships %}
+        <option value="{{ internship.id }}">{{ internship.title }} ({{ internship.enrolled_count }}/{{ internship.max_students }})</option>
+        {% endfor %}
+    </select>
+</div>
+
+<div id="applicationsList" style="display: none;">
+    <div class="card">
+        <div class="card-header">📝 Заявки студентов</div>
+        <div id="applicationsContent"></div>
+    </div>
+</div>
+
+<script>
+async function loadApplications() {
+    const internshipId = document.getElementById('internshipSelect').value;
+    if (!internshipId) {
+        document.getElementById('applicationsList').style.display = 'none';
+        return;
+    }
+
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+        window.location.href = '/login';
+        return;
+    }
+
+    try {
+        const response = await fetch(`/api/internships/${internshipId}/applications`, {
+            headers: {
+                'Authorization': `Bearer ${token}`
+            }
+        });
+
+        if (response.ok) {
+            const applications = await response.json();
+            displayApplications(applications);
+            document.getElementById('applicationsList').style.display = 'block';
+        } else {
+            document.getElementById('applicationsContent').innerHTML = '<p class="alert alert-error">Ошибка загрузки заявок</p>';
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        document.getElementById('applicationsContent').innerHTML = '<p class="alert alert-error">Ошибка соединения</p>';
+    }
+}
+
+function displayApplications(applications) {
+    if (applications.length === 0) {
+        document.getElementById('applicationsContent').innerHTML = '<p>Нет заявок на эту практику</p>';
+        return;
+    }
+
+    const html = `
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Студент</th>
+                        <th>Группа</th>
+                        <th>Дата подачи</th>
+                        <th>Статус</th>
+                        <th>Действие</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${applications.map(app => `
+                        <tr>
+                            <td>${app.student_name}</td>
+                            <td>${app.student_group || '-'}</td>
+                            <td>${new Date(app.applied_at).toLocaleString()}</td>
+                            <td>
+                                ${app.status === 'pending' ? '⏳ Ожидает' :
+                                  app.status === 'approved' ? '✅ Одобрена' : '❌ Отклонена'}
+                            </td>
+                            <td>
+                                ${app.status === 'pending' ? `
+                                    <button onclick="updateApplication(${app.id}, 'approved')" style="background: #10b981; padding: 0.25rem 0.5rem; font-size: 0.75rem; margin-right: 0.5rem;">✅ Одобрить</button>
+                                    <button onclick="updateApplication(${app.id}, 'rejected')" style="background: #ef4444; padding: 0.25rem 0.5rem; font-size: 0.75rem;">❌ Отклонить</button>
+                                ` : (app.status === 'approved' ? '✅ Одобрено' : '❌ Отклонено')}
+                            </td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>
+        </div>
+    `;
+
+    document.getElementById('applicationsContent').innerHTML = html;
+}
+
+async function updateApplication(applicationId, status) {
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+        window.location.href = '/login';
+        return;
+    }
+
+    try {
+        const response = await fetch(`/api/internships/applications/${applicationId}`, {
+            method: 'PUT',
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ status: status, comment: '' })
+        });
+
+        if (response.ok) {
+            alert(`Заявка ${status === 'approved' ? 'одобрена' : 'отклонена'}!`);
+            loadApplications(); // Перезагружаем список
+        } else {
+            const error = await response.json();
+            alert('Ошибка: ' + (error.detail || 'Не удалось обновить статус'));
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('Ошибка соединения');
+    }
+}
+</script>
+{% endblock %}

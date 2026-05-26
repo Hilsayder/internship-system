@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}Создание практики{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 600px; margin: 0 auto;">
+    <div class="card-header">➕ Создание новой практики</div>
+
+    <div id="alert" class="alert" style="display: none;"></div>
+
+    <form id="createForm">
+        <div class="form-group">
+            <label>Название практики:</label>
+            <input type="text" id="title" required>
+        </div>
+
+        <div class="form-group">
+            <label>Описание:</label>
+            <textarea id="description" rows="4"></textarea>
+        </div>
+
+        <div class="form-group">
+            <label>Дата начала:</label>
+            <input type="datetime-local" id="start_date" required>
+        </div>
+
+        <div class="form-group">
+            <label>Дата окончания:</label>
+            <input type="datetime-local" id="end_date" required>
+        </div>
+
+        <div class="form-group">
+            <label>Максимум студентов:</label>
+            <input type="number" id="max_students" value="10" required>
+        </div>
+
+        <button type="submit">Создать практику</button>
+        <a href="/dashboard" style="margin-left: 1rem; color: #6b7280;">Отмена</a>
+    </form>
+</div>
+
+<script>
+// Функция для получения CSRF токена (если нужен) и отправки запроса
+async function createInternship(data) {
+    const response = await fetch('/api/internships/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data),
+        credentials: 'include'  // Важно! Отправляем cookie с токеном
+    });
+
+    if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.detail || 'Ошибка создания практики');
+    }
+
+    return await response.json();
+}
+
+document.getElementById('createForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    // Проверяем, авторизован ли пользователь
+    const startDate = document.getElementById('start_date').value;
+    const endDate = document.getElementById('end_date').value;
+
+    if (!startDate || !endDate) {
+        showAlert('Заполните даты', 'error');
+        return;
+    }
+
+    const data = {
+        title: document.getElementById('title').value,
+        description: document.getElementById('description').value,
+        start_date: startDate,
+        end_date: endDate,
+        max_students: parseInt(document.getElementById('max_students').value)
+    };
+
+    try {
+        const result = await createInternship(data);
+        showAlert('Практика успешно создана!', 'success');
+        setTimeout(() => {
+            window.location.href = '/dashboard';
+        }, 1500);
+    } catch (error) {
+        console.error('Ошибка:', error);
+        showAlert(error.message, 'error');
+    }
+});
+
+function showAlert(message, type) {
+    const alert = document.getElementById('alert');
+    alert.textContent = message;
+    alert.className = `alert alert-${type === 'error' ? 'error' : 'success'}`;
+    alert.style.display = 'block';
+    setTimeout(() => alert.style.display = 'none', 3000);
+}
+
+// Проверяем авторизацию при загрузке страницы
+async function checkAuth() {
+    try {
+        const response = await fetch('/dashboard', {
+            method: 'GET',
+            credentials: 'include'
+        });
+        if (response.status === 303 || response.status === 401) {
+            window.location.href = '/login';
+        }
+    } catch (error) {
+        console.error('Auth check error:', error);
+    }
+}
+
+// Проверяем авторизацию
+checkAuth();
+</script>
+{% endblock %}

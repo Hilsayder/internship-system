@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Система практик вуза{% endblock %}</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-container">
+            <a href="/" class="logo">🎓 Система практик</a>
+            <div class="nav-links">
+                {% if user %}
+                    <span>👋 {{ user.full_name }} ({{ "Преподаватель" if user.role == "professor" else "Студент" if user.role == "student" else "Админ" }})</span>
+                    <a href="/dashboard">📊 Панель</a>
+                    <a href="/internships">📚 Практики</a>
+                    {% if user.role == "professor" or user.role == "admin" %}
+                        <a href="/create-internship">➕ Создать практику</a>
+                    {% endif %}
+                    {% if user.role == "admin" %}
+                        <a href="/admin">👑 Админ-панель</a>
+                    {% endif %}
+                   <a href="/logout" onclick="return confirm('Выйти из системы?')" class="btn-logout">🚪 Выйти</a>
+                {% else %}
+                    <a href="/login">Вход</a>
+                    <a href="/register">Регистрация</a>
+                {% endif %}
+                {% if user.role == "professor" or user.role == "admin" %}
+    <a href="/applications">📋 Заявки</a>
+{% endif %}
+                {% if user.role == "student" %}
+    <a href="/my-applications">📋 Мои заявки</a>
+{% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        {% block content %}{% endblock %}
+    </div>
+
+    <script>
+        function logout() {
+            localStorage.removeItem('access_token');
+            window.location.href = '/';
+        }
+
+        function getToken() {
+            return localStorage.getItem('access_token');
+        }
+
+        // Перехватываем все fetch запросы и добавляем токен
+        const originalFetch = window.fetch;
+        window.fetch = function(...args) {
+            const token = getToken();
+            if (token && args[1]) {
+                args[1].headers = {
+                    ...args[1].headers,
+                    'Authorization': `Bearer ${token}`
+                };
+            } else if (token) {
+                args[1] = {
+                    ...args[1],
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                };
+            }
+            return originalFetch.apply(this, args);
+        };
+
+        // При загрузке любой страницы проверяем, что мы на правильном URL
+        console.log('Token exists:', !!getToken());
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

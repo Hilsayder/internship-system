@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}Панель управления{% endblock %}
+
+{% block content %}
+<h1 style="color: #1a56db; margin-bottom: 1rem;">📊 Панель управления</h1>
+
+{% if user.role == "professor" %}
+    <div class="card">
+        <div class="card-header">📚 Мои практики</div>
+        {% if internships %}
+            <div class="internships-grid">
+                {% for internship in internships %}
+                    <div class="internship-card">
+                        <div class="internship-title">{{ internship.title }}</div>
+                        <div class="internship-info">📅 {{ internship.start_date.strftime('%d.%m.%Y') }} - {{ internship.end_date.strftime('%d.%m.%Y') }}</div>
+                        <div class="internship-info">👥 Записалось: {{ internship.enrolled_count }}/{{ internship.max_students }}</div>
+                        <span class="badge badge-blue">Преподаватель: {{ user.full_name }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p>У вас пока нет созданных практик. <a href="/create-internship">Создать практику</a></p>
+        {% endif %}
+    </div>
+{% else %}
+    <div class="card">
+        <div class="card-header">🎓 Доступные практики</div>
+        {% if internships %}
+            <div class="internships-grid">
+                {% for internship in internships %}
+                    <div class="internship-card">
+                        <div class="internship-title">{{ internship.title }}</div>
+                        <div class="internship-info">{{ internship.description[:100] }}...</div>
+                        <div class="internship-info">📅 {{ internship.start_date.strftime('%d.%m.%Y') }} - {{ internship.end_date.strftime('%d.%m.%Y') }}</div>
+                        <div class="internship-info">👥 Мест: {{ internship.enrolled_count }}/{{ internship.max_students }}</div>
+                        {% if not internship.is_enrolled %}
+                            <button onclick="enroll({{ internship.id }})" class="btn-enroll" id="enroll-btn-{{ internship.id }}">📝 Записаться</button>
+                        {% else %}
+                            <span class="badge badge-blue">✅ Заявка отправлена</span>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p>Нет доступных практик.</p>
+        {% endif %}
+    </div>
+{% endif %}
+
+<script>
+async function enroll(internshipId) {
+    // Проверяем наличие токена
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+        console.log('No token found, redirecting to login');
+        window.location.href = '/login';
+        return;
+    }
+
+    // Отключаем кнопку, чтобы не было двойных запросов
+    const btn = document.getElementById(`enroll-btn-${internshipId}`);
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ Отправка...';
+    }
+
+    try {
+        console.log('Sending enrollment request for internship:', internshipId);
+
+        const response = await fetch(`/api/internships/${internshipId}/enroll`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            credentials: 'include'
+        });
+
+        console.log('Response status:', response.status);
+
+        if (response.status === 401) {
+            // Токен истек или недействителен
+            console.log('Unauthorized, clearing token and redirecting');
+            localStorage.removeItem('access_token');
+            alert('Сессия истекла. Пожалуйста, войдите снова.');
+            window.location.href = '/login';
+            return;
+        }
+
+        if (response.ok) {
+            alert('✅ Заявка на практику отправлена!');
+            window.location.reload();
+        } else {
+            const error = await response.json();
+            console.error('Error response:', error);
+            alert('❌ Ошибка: ' + (error.detail || 'Не удалось записаться'));
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = '📝 Записаться';
+            }
+        }
+    } catch (error) {
+        console.error('Network error:', error);
+        alert('❌ Ошибка соединения. Проверьте, запущен ли сервер.');
+        if (btn) {
+            btn.disabled = false;
+            btn.textContent = '📝 Записаться';
+        }
+    }
+}
+
+// Проверяем авторизацию при загрузке страницы
+document.addEventListener('DOMContentLoaded', () => {
+    const token = localStorage.getItem('access_token');
+    console.log('Token exists on page load:', !!token);
+    if (!token) {
+        console.log('No token, redirecting to login');
+        window.location.href = '/login';
+    }
+});
+</script>
+{% endblock %}

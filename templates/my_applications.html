@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}Мои заявки{% endblock %}
+
+{% block content %}
+<h1 style="color: #1a56db; margin-bottom: 1rem;">📝 Мои заявки на практики</h1>
+
+<div class="card">
+    <div id="applicationsContent">
+        <p>Загрузка...</p>
+    </div>
+</div>
+
+<script>
+async function loadMyApplications() {
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+        window.location.href = '/login';
+        return;
+    }
+
+    try {
+        const response = await fetch('/api/internships/my-enrollments', {
+            headers: {
+                'Authorization': `Bearer ${token}`
+            }
+        });
+
+        if (response.ok) {
+            const applications = await response.json();
+            displayApplications(applications);
+        } else {
+            document.getElementById('applicationsContent').innerHTML = '<p class="alert alert-error">Ошибка загрузки заявок</p>';
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        document.getElementById('applicationsContent').innerHTML = '<p class="alert alert-error">Ошибка соединения</p>';
+    }
+}
+
+function displayApplications(applications) {
+    if (applications.length === 0) {
+        document.getElementById('applicationsContent').innerHTML = '<p>У вас нет заявок на практики</p>';
+        return;
+    }
+
+    const html = `
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Практика</th>
+                        <th>Дата подачи</th>
+                        <th>Статус</th>
+                        <th>Комментарий</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${applications.map(app => `
+                        <tr>
+                            <td><strong>${app.internship_title}</strong></td>
+                            <td>${new Date(app.applied_at).toLocaleString()}</td>
+                            <td>
+                                ${app.status === 'pending' ? '⏳ На рассмотрении' :
+                                  app.status === 'approved' ? '✅ Одобрена' : '❌ Отклонена'}
+                            </td>
+                            <td>${app.comment || '-'}</td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>
+        </div>
+    `;
+
+    document.getElementById('applicationsContent').innerHTML = html;
+}
+
+loadMyApplications();
+</script>
+{% endblock %}

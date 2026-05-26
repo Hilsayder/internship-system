@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Все практики{% endblock %}
+
+{% block content %}
+<h1 style="color: #1a56db; margin-bottom: 1rem;">📚 Все практики университета</h1>
+
+<div class="card">
+    <div style="overflow-x: auto;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Название</th>
+                    <th>Преподаватель</th>
+                    <th>Даты</th>
+                    <th>Студентов</th>
+                    <th>Действие</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for internship in internships %}
+                <tr>
+                    <td><strong>{{ internship.title }}</strong><br><small>{{ internship.description[:50] }}...</small></td>
+                    <td>{{ internship.professor_name }}</td>
+                    <td>{{ internship.start_date.strftime('%d.%m.%Y') }}<br>→ {{ internship.end_date.strftime('%d.%m.%Y') }}</td>
+                    <td>{{ internship.enrolled_count }}/{{ internship.max_students }}</td>
+                    <td>
+                        {% if user and user.role == "student" %}
+                            <button onclick="enroll({{ internship.id }})" class="btn-enroll">📝 Записаться</button>
+                        {% else %}
+                            <span class="badge badge-blue">Просмотр</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+async function enroll(internshipId) {
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+        window.location.href = '/login';
+        return;
+    }
+
+    try {
+        const response = await fetch(`/api/internships/${internshipId}/enroll`, {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            }
+        });
+
+        if (response.ok) {
+            alert('Заявка на практику отправлена!');
+            window.location.reload();
+        } else {
+            const error = await response.json();
+            alert(error.detail || 'Ошибка при записи');
+        }
+    } catch (error) {
+        alert('Ошибка соединения');
+    }
+}
+</script>
+{% endblock %}
